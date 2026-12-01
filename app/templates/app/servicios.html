@@ -1,0 +1,58 @@
+{% extends "app/base.html" %}
+{% load taller_extras %}
+{% block titulo %}Servicios{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h1 class="h3 mb-0"><i class="bi bi-gear"></i> Catálogo de servicios</h1>
+  {% if es_admin %}<a href="{% url 'servicio_crear' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Nuevo servicio</a>{% endif %}
+</div>
+<div class="card">
+  <div class="card-body">
+    <form method="get" class="row g-2 mb-3">
+      <div class="col-md-5"><input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Buscar servicio"></div>
+      <div class="col-md-2">
+        <select name="activo" class="form-select">
+          <option value="">Activos e inactivos</option>
+          <option value="1" {% if activo == '1' %}selected{% endif %}>Solo activos</option>
+          <option value="0" {% if activo == '0' %}selected{% endif %}>Solo inactivos</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select name="orden" class="form-select">
+          {% for valor, etiqueta in ordenes_validos.items %}<option value="{{ valor }}" {% if valor == orden_actual %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button class="btn btn-outline-primary flex-fill"><i class="bi bi-search"></i> Buscar</button>
+        <a href="{% url 'servicios' %}" class="btn btn-outline-secondary">Limpiar</a>
+      </div>
+    </form>
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead><tr><th>Servicio</th><th>Descripción</th><th class="text-end">Precio</th><th class="text-center">Horas</th><th class="text-center">Veces usado</th><th>Estado</th>{% if es_admin %}<th></th>{% endif %}</tr></thead>
+        <tbody>
+        {% for s in object_list %}
+          <tr>
+            <td class="fw-semibold">{{ s.nombre }}</td>
+            <td class="small text-muted">{{ s.descripcion|truncatechars:70 }}</td>
+            <td class="text-end">{{ s.precio|clp }}</td>
+            <td class="text-center">{{ s.duracion_horas }}</td>
+            <td class="text-center">{{ s.veces }}</td>
+            <td>{% if s.activo %}<span class="badge text-bg-success">Activo</span>{% else %}<span class="badge text-bg-secondary">Inactivo</span>{% endif %}</td>
+            {% if es_admin %}
+            <td class="text-end text-nowrap">
+              <a href="{% url 'servicio_editar' s.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+              <a href="{% url 'servicio_eliminar' s.pk %}" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></a>
+            </td>
+            {% endif %}
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="text-center text-muted py-4">No se encontraron servicios.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "app/_paginacion.html" %}
+  </div>
+</div>
+{% endblock %}

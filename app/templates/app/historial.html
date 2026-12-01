@@ -1,0 +1,47 @@
+{% extends "app/base.html" %}
+{% load taller_extras %}
+{% block titulo %}Historial de operaciones{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h1 class="h3 mb-0"><i class="bi bi-clock-history"></i> Historial de operaciones</h1>
+  {% if not es_administrador_historial %}<span class="badge text-bg-info">Mostrando solo sus operaciones</span>{% endif %}
+</div>
+<div class="card">
+  <div class="card-body">
+    <form method="get" class="row g-2 mb-3">
+      <div class="col-md-3">{{ form.q }}</div>
+      <div class="col-md-2">{{ form.accion }}</div>
+      {% if es_administrador_historial %}<div class="col-md-2">{{ form.usuario }}</div>{% endif %}
+      <div class="col-md-2"><div class="input-group"><span class="input-group-text small">Desde</span>{{ form.desde }}</div></div>
+      <div class="col-md-2"><div class="input-group"><span class="input-group-text small">Hasta</span>{{ form.hasta }}</div></div>
+      <div class="col-md-1 d-flex gap-1">
+        <button class="btn btn-outline-primary" title="Filtrar"><i class="bi bi-funnel"></i></button>
+        <a href="{% url 'historial' %}" class="btn btn-outline-secondary" title="Limpiar"><i class="bi bi-x-lg"></i></a>
+      </div>
+    </form>
+    <div class="table-responsive">
+      <table class="table table-sm table-hover">
+        <thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Operación</th><th>Entidad</th><th>Detalle</th></tr></thead>
+        <tbody>
+        {% for h in page_obj %}
+          <tr>
+            <td class="text-nowrap">{{ h.fecha|date:"d-m-Y H:i:s" }}</td>
+            <td>{{ h.usuario|nombre_usuario }}</td>
+            <td class="text-nowrap"><i class="bi bi-{{ h.accion|icono_accion }} text-{{ h.accion|color_accion }}"></i> {{ h.get_accion_display }}</td>
+            <td>{{ h.entidad }}</td>
+            <td>
+              {% if h.entidad == 'Orden de trabajo' and h.objeto_id %}
+                <a href="{% url 'orden_detalle' h.objeto_id %}">{{ h.descripcion }}</a>
+              {% else %}{{ h.descripcion }}{% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="text-center text-muted py-4">No hay registros para los filtros seleccionados.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "app/_paginacion.html" %}
+  </div>
+</div>
+{% endblock %}

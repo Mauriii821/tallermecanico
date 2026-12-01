@@ -1,0 +1,194 @@
+{% extends "app/base.html" %}
+{% load taller_extras %}
+{% block titulo %}Orden {{ orden.numero }}{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
+  <div>
+    <h1 class="h3 mb-1">
+      <i class="bi bi-clipboard-check"></i> Orden {{ orden.numero }}
+      <span class="badge text-bg-{{ orden.estado|color_estado }} align-middle fs-6">{{ orden.get_estado_display }}</span>
+      <span class="badge text-bg-{{ orden.prioridad|color_prioridad }} align-middle fs-6">Prioridad {{ orden.get_prioridad_display|lower }}</span>
+    </h1>
+    <span class="text-muted">Ingresada el {{ orden.fecha_ingreso|date:"d-m-Y H:i" }}{% if orden.creada_por %} por {{ orden.creada_por|nombre_usuario }}{% endif %}</span>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{% url 'orden_comprobante' orden.pk %}" target="_blank" class="btn btn-outline-dark"><i class="bi bi-file-earmark-pdf"></i> Comprobante PDF</a>
+    {% if es_gestion and orden.esta_activa %}<a href="{% url 'orden_editar' orden.pk %}" class="btn btn-outline-primary"><i class="bi bi-pencil"></i> Editar</a>{% endif %}
+    {% if es_admin and orden.estado == 'PENDIENTE' or es_admin and orden.estado == 'CANCELADA' %}
+      <a href="{% url 'orden_eliminar' orden.pk %}" class="btn btn-outline-danger"><i class="bi bi-trash"></i></a>
+    {% endif %}
+    <a href="{% url 'ordenes' %}" class="btn btn-outline-secondary">Volver</a>
+  </div>
+</div>
+
+{# Flujo de estados (RF10) #}
+<div class="card mb-3">
+  <div class="card-body">
+    {% if orden.estado == 'CANCELADA' %}
+      <div class="alert alert-danger mb-0"><i class="bi bi-x-octagon"></i> Esta orden fue cancelada. Los repuestos fueron devueltos al inventario.</div>
+    {% else %}
+      <div class="flujo-estados mb-3">
+        {% for paso in flujo_estados %}
+          <div class="paso {% if paso == orden.estado %}actual{% elif forloop.counter0 < indice_actual %}hecho{% endif %}" data-paso="{{ paso }}">{{ paso.label }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% if estados_permitidos %}
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        <span class="text-muted small me-1">Cambiar estado a:</span>
+        {% for valor, etiqueta in estados_permitidos %}
+          <form method="post" action="{% url 'orden_estado' orden.pk %}"
+                data-confirmar="¿Confirma cambiar la orden {{ orden.numero }} a '{{ etiqueta }}'?">
+            {% csrf_token %}
+            <input type="hidden" name="estado" value="{{ valor }}">
+            <button type="submit" class="btn btn-sm btn-{{ valor|color_estado }}">
+              <i class="bi bi-arrow-right-circle"></i> {{ etiqueta }}
+            </button>
+          </form>
+        {% endfor %}
+      </div>
+    {% elif orden.esta_activa %}
+      <p class="text-muted small mb-0"><i class="bi bi-lock"></i> Su rol no puede cambiar el estado de esta orden en este momento.</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card mb-3">
+      <div class="card-header"><i class="bi bi-car-front"></i> Vehículo y cliente</div>
+      <div class="card-body">
+        <dl class="mb-0">
+          <dt>Vehículo</dt>
+          <dd><a href="{{ orden.vehiculo.get_absolute_url }}">{{ orden.vehiculo.patente }}</a> · {{ orden.vehiculo.marca }} {{ orden.vehiculo.modelo }} ({{ orden.vehiculo.anio }})</dd>
+          <dt>Kilometraje al ingreso</dt><dd>{{ orden.kilometraje_ingreso|miles }} km</dd>
+          <dt>Cliente</dt><dd>{{ orden.vehiculo.cliente.nombre }} · {{ orden.vehiculo.cliente.rut }}</dd>
+          <dt>Contacto</dt><dd>{{ orden.vehiculo.cliente.telefono }}{% if orden.vehiculo.cliente.email %}<br>{{ orden.vehiculo.cliente.email }}{% endif %}</dd>
+          <dt>Mecánico asignado</dt><dd>{% if orden.mecanico %}{{ orden.mecanico|nombre_usuario }}{% else %}<span class="text-danger">Sin asignar</span>{% endif %}</dd>
+          <dt>Entrega estimada</dt><dd>{{ orden.fecha_estimada_entrega|date:"d-m-Y"|default:"—" }}</dd>
+          {% if orden.fecha_finalizacion %}<dt>Finalizada</dt><dd>{{ orden.fecha_finalizacion|date:"d-m-Y H:i" }}</dd>{% endif %}
+          {% if orden.fecha_entrega %}<dt>Entregada</dt><dd class="mb-0">{{ orden.fecha_entrega|date:"d-m-Y H:i" }}</dd>{% endif %}
+        </dl>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><i class="bi bi-clock-history"></i> Movimientos de la orden</div>
+      <ul class="list-group list-group-flush small">
+        {% for h in historial_orden %}
+          <li class="list-group-item">
+            <i class="bi bi-{{ h.accion|icono_accion }} text-{{ h.accion|color_accion }}"></i>
+            {{ h.descripcion }}<br>
+            <span class="text-muted">{{ h.usuario|nombre_usuario }} · {{ h.fecha|date:"d-m-Y H:i" }}</span>
+          </li>
+        {% empty %}
+          <li class="list-group-item text-muted">Sin movimientos.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card mb-3">
+      <div class="card-header"><i class="bi bi-chat-left-text"></i> Problema y diagnóstico</div>
+      <div class="card-body">
+        <h6 class="text-muted">Problema informado por el cliente</h6>
+        <p>{{ orden.descripcion_problema|linebreaksbr }}</p>
+        <h6 class="text-muted">Diagnóstico del mecánico</h6>
+        {% if puede_trabajar %}
+          <form method="post" action="{% url 'orden_diagnostico' orden.pk %}">
+            {% csrf_token %}
+            {{ form_diagnostico.diagnostico }}
+            <button type="submit" class="btn btn-sm btn-primary mt-2"><i class="bi bi-save"></i> Guardar diagnóstico</button>
+          </form>
+        {% else %}
+          <p class="mb-0">{{ orden.diagnostico|default:"Aún no se registra diagnóstico."|linebreaksbr }}</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header"><i class="bi bi-gear"></i> Servicios realizados</div>
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead><tr><th>Servicio</th><th class="text-end">Precio</th>{% if puede_trabajar %}<th></th>{% endif %}</tr></thead>
+          <tbody>
+          {% for d in servicios %}
+            <tr>
+              <td>{{ d.servicio.nombre }}</td>
+              <td class="text-end">{{ d.precio|clp }}</td>
+              {% if puede_trabajar %}
+              <td class="text-end">
+                <form method="post" action="{% url 'orden_quitar_servicio' orden.pk d.pk %}" data-confirmar="¿Quitar este servicio de la orden?">
+                  {% csrf_token %}<button class="btn btn-sm btn-outline-danger"><i class="bi bi-x-lg"></i></button>
+                </form>
+              </td>
+              {% endif %}
+            </tr>
+          {% empty %}
+            <tr><td colspan="3" class="text-muted text-center">Sin servicios registrados.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if puede_trabajar %}
+      <div class="card-footer bg-white">
+        <form method="post" action="{% url 'orden_agregar_servicio' orden.pk %}" class="row g-2">
+          {% csrf_token %}
+          <div class="col-md-9">{{ form_servicio.servicio }}</div>
+          <div class="col-md-3"><button class="btn btn-success w-100"><i class="bi bi-plus-lg"></i> Agregar</button></div>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header"><i class="bi bi-nut"></i> Repuestos utilizados</div>
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead><tr><th>Repuesto</th><th class="text-center">Cant.</th><th class="text-end">Precio unit.</th><th class="text-end">Subtotal</th>{% if puede_trabajar %}<th></th>{% endif %}</tr></thead>
+          <tbody>
+          {% for d in repuestos %}
+            <tr>
+              <td>{{ d.repuesto.nombre }} <small class="text-muted">{{ d.repuesto.codigo }}</small></td>
+              <td class="text-center">{{ d.cantidad }}</td>
+              <td class="text-end">{{ d.precio_unitario|clp }}</td>
+              <td class="text-end">{{ d.subtotal|clp }}</td>
+              {% if puede_trabajar %}
+              <td class="text-end">
+                <form method="post" action="{% url 'orden_quitar_repuesto' orden.pk d.pk %}" data-confirmar="¿Quitar el repuesto? El stock se devolverá al inventario.">
+                  {% csrf_token %}<button class="btn btn-sm btn-outline-danger"><i class="bi bi-x-lg"></i></button>
+                </form>
+              </td>
+              {% endif %}
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="text-muted text-center">Sin repuestos registrados.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if puede_trabajar %}
+      <div class="card-footer bg-white">
+        <form method="post" action="{% url 'orden_agregar_repuesto' orden.pk %}" class="row g-2">
+          {% csrf_token %}
+          <div class="col-md-7">{{ form_repuesto.repuesto }}</div>
+          <div class="col-md-2">{{ form_repuesto.cantidad }}</div>
+          <div class="col-md-3"><button class="btn btn-success w-100"><i class="bi bi-plus-lg"></i> Agregar</button></div>
+        </form>
+        <div class="form-text">El stock se descuenta al agregar y se devuelve al quitar o cancelar la orden.</div>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-body">
+        <div class="row text-end">
+          <div class="col-8 text-muted">Total servicios</div><div class="col-4">{{ orden.total_servicios|clp }}</div>
+          <div class="col-8 text-muted">Total repuestos</div><div class="col-4">{{ orden.total_repuestos|clp }}</div>
+          <div class="col-8 fw-bold fs-5">TOTAL</div><div class="col-4 fw-bold fs-5">{{ orden.total|clp }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

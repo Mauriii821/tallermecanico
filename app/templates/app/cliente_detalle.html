@@ -1,0 +1,76 @@
+{% extends "app/base.html" %}
+{% load taller_extras %}
+{% block titulo %}{{ object.nombre }}{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h1 class="h3 mb-0"><i class="bi bi-person"></i> {{ object.nombre }}</h1>
+  <div class="d-flex gap-2">
+    <a href="{% url 'cliente_editar' object.pk %}" class="btn btn-outline-primary"><i class="bi bi-pencil"></i> Editar</a>
+    {% if es_admin %}<a href="{% url 'cliente_eliminar' object.pk %}" class="btn btn-outline-danger"><i class="bi bi-trash"></i> Eliminar</a>{% endif %}
+    <a href="{% url 'clientes' %}" class="btn btn-outline-secondary">Volver</a>
+  </div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header">Datos del cliente</div>
+      <div class="card-body">
+        <dl class="mb-0">
+          <dt>RUT</dt><dd>{{ object.rut }}</dd>
+          <dt>Teléfono</dt><dd>{{ object.telefono }}</dd>
+          <dt>Correo</dt><dd>{{ object.email|default:"Sin correo (no recibirá avisos)" }}</dd>
+          <dt>Dirección</dt><dd>{{ object.direccion|default:"—" }}</dd>
+          <dt>Registrado</dt><dd class="mb-0">{{ object.creado|date:"d-m-Y" }}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="card mb-3">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-car-front"></i> Vehículos ({{ vehiculos|length }})</span>
+        <a href="{% url 'vehiculo_crear' %}?cliente={{ object.pk }}" class="btn btn-sm btn-primary"><i class="bi bi-plus"></i> Agregar vehículo</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead><tr><th>Patente</th><th>Vehículo</th><th>Año</th><th>Kilometraje</th><th></th></tr></thead>
+          <tbody>
+          {% for v in vehiculos %}
+            <tr>
+              <td><a href="{{ v.get_absolute_url }}" class="fw-semibold">{{ v.patente }}</a></td>
+              <td>{{ v.marca }} {{ v.modelo }}</td>
+              <td>{{ v.anio }}</td>
+              <td>{{ v.kilometraje|miles }} km</td>
+              <td class="text-end"><a href="{% url 'orden_crear' %}?vehiculo={{ v.pk }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-clipboard-plus"></i> Nueva orden</a></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="text-muted text-center py-3">El cliente no tiene vehículos registrados.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><i class="bi bi-clipboard-check"></i> Últimas órdenes del cliente</div>
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead><tr><th>Orden</th><th>Fecha</th><th>Patente</th><th>Estado</th><th class="text-end">Total</th></tr></thead>
+          <tbody>
+          {% for o in ordenes %}
+            <tr>
+              <td><a href="{{ o.get_absolute_url }}">{{ o.numero }}</a></td>
+              <td>{{ o.fecha_ingreso|date:"d-m-Y" }}</td>
+              <td>{{ o.vehiculo.patente }}</td>
+              <td><span class="badge text-bg-{{ o.estado|color_estado }}">{{ o.get_estado_display }}</span></td>
+              <td class="text-end">{{ o.total_calc|clp }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="text-muted text-center py-3">Sin órdenes registradas.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

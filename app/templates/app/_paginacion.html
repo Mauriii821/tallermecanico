@@ -1,0 +1,27 @@
+{% load taller_extras %}
+{% if page_obj.paginator.num_pages > 1 %}
+<nav aria-label="Paginación" class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
+  <small class="text-muted">
+    Mostrando {{ page_obj.start_index }}–{{ page_obj.end_index }} de {{ page_obj.paginator.count }} registros
+  </small>
+  <ul class="pagination pagination-sm mb-0">
+    {% if page_obj.has_previous %}
+      <li class="page-item"><a class="page-link" href="{% url_pagina 1 %}">&laquo;</a></li>
+      <li class="page-item"><a class="page-link" href="{% url_pagina page_obj.previous_page_number %}">Anterior</a></li>
+    {% else %}
+      <li class="page-item disabled"><span class="page-link">&laquo;</span></li>
+      <li class="page-item disabled"><span class="page-link">Anterior</span></li>
+    {% endif %}
+    <li class="page-item active"><span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+    {% if page_obj.has_next %}
+      <li class="page-item"><a class="page-link" href="{% url_pagina page_obj.next_page_number %}">Siguiente</a></li>
+      <li class="page-item"><a class="page-link" href="{% url_pagina page_obj.paginator.num_pages %}">&raquo;</a></li>
+    {% else %}
+      <li class="page-item disabled"><span class="page-link">Siguiente</span></li>
+      <li class="page-item disabled"><span class="page-link">&raquo;</span></li>
+    {% endif %}
+  </ul>
+</nav>
+{% elif page_obj %}
+  <small class="text-muted d-block mt-3">{{ page_obj.paginator.count }} registro{{ page_obj.paginator.count|pluralize }}</small>
+{% endif %}

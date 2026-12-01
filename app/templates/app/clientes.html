@@ -1,0 +1,54 @@
+{% extends "app/base.html" %}
+{% block titulo %}Clientes{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h1 class="h3 mb-0"><i class="bi bi-people"></i> Clientes</h1>
+  <a href="{% url 'cliente_crear' %}" class="btn btn-primary"><i class="bi bi-person-plus"></i> Nuevo cliente</a>
+</div>
+<div class="card">
+  <div class="card-body">
+    <form method="get" class="row g-2 mb-3">
+      <div class="col-md-5"><input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Buscar por nombre, RUT, correo o teléfono"></div>
+      <div class="col-md-2">
+        <select name="con_email" class="form-select">
+          <option value="">Con y sin correo</option>
+          <option value="si" {% if con_email == 'si' %}selected{% endif %}>Con correo</option>
+          <option value="no" {% if con_email == 'no' %}selected{% endif %}>Sin correo</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select name="orden" class="form-select">
+          {% for valor, etiqueta in ordenes_validos.items %}<option value="{{ valor }}" {% if valor == orden_actual %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button class="btn btn-outline-primary flex-fill"><i class="bi bi-search"></i> Buscar</button>
+        <a href="{% url 'clientes' %}" class="btn btn-outline-secondary">Limpiar</a>
+      </div>
+    </form>
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead><tr><th>Nombre</th><th>RUT</th><th>Teléfono</th><th>Correo</th><th class="text-center">Vehículos</th><th></th></tr></thead>
+        <tbody>
+        {% for c in object_list %}
+          <tr>
+            <td><a href="{{ c.get_absolute_url }}" class="fw-semibold">{{ c.nombre }}</a></td>
+            <td>{{ c.rut }}</td>
+            <td>{{ c.telefono }}</td>
+            <td>{{ c.email|default:"—" }}</td>
+            <td class="text-center"><span class="badge text-bg-light">{{ c.num_vehiculos }}</span></td>
+            <td class="text-end text-nowrap">
+              <a href="{% url 'cliente_editar' c.pk %}" class="btn btn-sm btn-outline-primary" title="Editar"><i class="bi bi-pencil"></i></a>
+              {% if es_admin %}<a href="{% url 'cliente_eliminar' c.pk %}" class="btn btn-sm btn-outline-danger" title="Eliminar"><i class="bi bi-trash"></i></a>{% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="text-center text-muted py-4">No se encontraron clientes{% if q %} para "{{ q }}"{% endif %}.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "app/_paginacion.html" %}
+  </div>
+</div>
+{% endblock %}

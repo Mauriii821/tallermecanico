@@ -1,0 +1,61 @@
+{% extends "app/base.html" %}
+{% load taller_extras %}
+{% block titulo %}Órdenes de trabajo{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h1 class="h3 mb-0"><i class="bi bi-clipboard-check"></i> {% if es_mecanico %}Mis órdenes de trabajo{% else %}Órdenes de trabajo{% endif %}</h1>
+  {% if es_gestion %}<a href="{% url 'orden_crear' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Nueva orden</a>{% endif %}
+</div>
+
+{# Accesos rápidos por estado #}
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <a href="{% url 'ordenes' %}" class="btn btn-sm {% if not form.estado.value %}btn-dark{% else %}btn-outline-dark{% endif %}">Todas</a>
+  {% for valor, etiqueta in estados %}
+    <a href="?estado={{ valor }}" class="btn btn-sm {% if form.estado.value == valor %}btn-{{ valor|color_estado }}{% else %}btn-outline-{{ valor|color_estado }}{% endif %}">{{ etiqueta }}</a>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <form method="get" class="row g-2 mb-3">
+      <div class="col-lg-3">{{ form.q }}</div>
+      <div class="col-6 col-lg-2">{{ form.estado }}</div>
+      <div class="col-6 col-lg-2">{{ form.prioridad }}</div>
+      {% if form.mecanico %}<div class="col-6 col-lg-2">{{ form.mecanico }}</div>{% endif %}
+      <div class="col-6 col-lg-3">{{ form.orden }}</div>
+      <div class="col-6 col-lg-2"><div class="input-group"><span class="input-group-text small">Desde</span>{{ form.desde }}</div></div>
+      <div class="col-6 col-lg-2"><div class="input-group"><span class="input-group-text small">Hasta</span>{{ form.hasta }}</div></div>
+      <div class="col-lg-3 d-flex gap-2">
+        <button class="btn btn-outline-primary flex-fill"><i class="bi bi-funnel"></i> Filtrar</button>
+        <a href="{% url 'ordenes' %}" class="btn btn-outline-secondary">Limpiar</a>
+      </div>
+      {% for error in form.hasta.errors %}<div class="col-12 text-danger small">{{ error }}</div>{% endfor %}
+    </form>
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead>
+          <tr><th>N°</th><th>Ingreso</th><th>Vehículo</th><th>Cliente</th><th>Mecánico</th><th>Prioridad</th><th>Estado</th><th class="text-end">Total</th></tr>
+        </thead>
+        <tbody>
+        {% for o in page_obj %}
+          <tr>
+            <td><a href="{{ o.get_absolute_url }}" class="fw-semibold">{{ o.numero }}</a></td>
+            <td class="text-nowrap">{{ o.fecha_ingreso|date:"d-m-Y H:i" }}</td>
+            <td><span class="fw-semibold">{{ o.vehiculo.patente }}</span><br><small class="text-muted">{{ o.vehiculo.marca }} {{ o.vehiculo.modelo }}</small></td>
+            <td>{{ o.vehiculo.cliente.nombre }}</td>
+            <td>{% if o.mecanico %}{{ o.mecanico|nombre_usuario }}{% else %}<span class="text-muted fst-italic">Sin asignar</span>{% endif %}</td>
+            <td><span class="badge text-bg-{{ o.prioridad|color_prioridad }}">{{ o.get_prioridad_display }}</span></td>
+            <td><span class="badge text-bg-{{ o.estado|color_estado }}">{{ o.get_estado_display }}</span></td>
+            <td class="text-end">{{ o.total_calc|clp }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8" class="text-center text-muted py-4">No se encontraron órdenes con los filtros seleccionados.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "app/_paginacion.html" %}
+  </div>
+</div>
+{% endblock %}

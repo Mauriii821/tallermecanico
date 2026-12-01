@@ -1,0 +1,65 @@
+{% extends "app/base.html" %}
+{% load taller_extras %}
+{% block titulo %}Vehículos{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h1 class="h3 mb-0"><i class="bi bi-car-front"></i> Vehículos</h1>
+  {% if es_gestion %}<a href="{% url 'vehiculo_crear' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Nuevo vehículo</a>{% endif %}
+</div>
+<div class="card">
+  <div class="card-body">
+    <form method="get" class="row g-2 mb-3">
+      <div class="col-md-4"><input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Patente, marca, modelo o cliente"></div>
+      <div class="col-md-2">
+        <select name="marca" class="form-select">
+          <option value="">Todas las marcas</option>
+          {% for m in marcas %}<option value="{{ m }}" {% if m == marca %}selected{% endif %}>{{ m }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select name="antiguedad" class="form-select">
+          <option value="">Cualquier año</option>
+          <option value="nuevo" {% if antiguedad == 'nuevo' %}selected{% endif %}>5 años o menos</option>
+          <option value="antiguo" {% if antiguedad == 'antiguo' %}selected{% endif %}>Más de 5 años</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select name="orden" class="form-select">
+          {% for valor, etiqueta in ordenes_validos.items %}<option value="{{ valor }}" {% if valor == orden_actual %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-2">
+        <button class="btn btn-outline-primary flex-fill"><i class="bi bi-search"></i></button>
+        <a href="{% url 'vehiculos' %}" class="btn btn-outline-secondary">Limpiar</a>
+      </div>
+    </form>
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead><tr><th>Patente</th><th>Marca / modelo</th><th>Año</th><th>Color</th><th>Kilometraje</th><th>Cliente</th><th></th></tr></thead>
+        <tbody>
+        {% for v in object_list %}
+          <tr>
+            <td><a href="{{ v.get_absolute_url }}" class="fw-semibold">{{ v.patente }}</a></td>
+            <td>{{ v.marca }} {{ v.modelo }}</td>
+            <td>{{ v.anio }}</td>
+            <td>{{ v.color|default:"—" }}</td>
+            <td>{{ v.kilometraje|miles }} km</td>
+            <td>{% if es_gestion %}<a href="{{ v.cliente.get_absolute_url }}">{{ v.cliente.nombre }}</a>{% else %}{{ v.cliente.nombre }}{% endif %}</td>
+            <td class="text-end text-nowrap">
+              {% if es_gestion %}
+                <a href="{% url 'orden_crear' %}?vehiculo={{ v.pk }}" class="btn btn-sm btn-outline-success" title="Nueva orden"><i class="bi bi-clipboard-plus"></i></a>
+                <a href="{% url 'vehiculo_editar' v.pk %}" class="btn btn-sm btn-outline-primary" title="Editar"><i class="bi bi-pencil"></i></a>
+              {% endif %}
+              {% if es_admin %}<a href="{% url 'vehiculo_eliminar' v.pk %}" class="btn btn-sm btn-outline-danger" title="Eliminar"><i class="bi bi-trash"></i></a>{% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="text-center text-muted py-4">No se encontraron vehículos.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "app/_paginacion.html" %}
+  </div>
+</div>
+{% endblock %}

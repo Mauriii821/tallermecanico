@@ -1,0 +1,28 @@
+{% if form.non_field_errors %}
+  <div class="alert alert-danger">
+    {% for error in form.non_field_errors %}<div><i class="bi bi-exclamation-octagon"></i> {{ error }}</div>{% endfor %}
+  </div>
+{% endif %}
+<div class="row">
+{% for campo in form %}
+  {% if campo.is_hidden %}
+    {{ campo }}
+  {% else %}
+    <div class="{% if campo.widget_type == 'textarea' %}col-12{% else %}col-md-6{% endif %} mb-3">
+      {% if campo.widget_type == 'checkbox' %}
+        <div class="form-check mt-md-4">
+          {{ campo }}
+          <label class="form-check-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+        </div>
+      {% else %}
+        <label class="form-label" for="{{ campo.id_for_label }}">
+          {{ campo.label }}{% if campo.field.required %} <span class="text-danger">*</span>{% endif %}
+        </label>
+        {{ campo }}
+      {% endif %}
+      {% if campo.help_text %}<div class="form-text">{{ campo.help_text|safe }}</div>{% endif %}
+      {% for error in campo.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+    </div>
+  {% endif %}
+{% endfor %}
+</div>

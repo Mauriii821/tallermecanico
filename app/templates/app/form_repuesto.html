@@ -1,0 +1,23 @@
+{% extends "app/base.html" %}
+{# Formulario de repuesto: se usa para crear y para editar #}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block contenido %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-pencil-square"></i> {{ titulo }}</div>
+      <div class="card-body">
+        <p class="text-muted small">Los campos marcados con <span class="text-danger">*</span> son obligatorios.</p>
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% include "app/_campos_form.html" %}
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Guardar</button>
+            <a href="{{ url_cancelar }}" class="btn btn-outline-secondary">Cancelar</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

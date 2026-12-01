@@ -1,0 +1,36 @@
+:root {
+  --taller-azul: #1f3b57;
+  --taller-naranjo: #f08a24;
+}
+
+.bg-taller { background-color: var(--taller-azul) !important; }
+.navbar-dark .nav-link.active { color: #fff; border-bottom: 2px solid var(--taller-naranjo); }
+
+.card { border: 0; box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
+.card-header { background-color: #fff; font-weight: 600; }
+
+.indicador .icono {
+  width: 52px; height: 52px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center; font-size: 1.5rem;
+}
+.indicador a { text-decoration: none; color: inherit; }
+.indicador:hover { transform: translateY(-2px); transition: transform .15s; }
+
+.table thead th { white-space: nowrap; font-size: .85rem; text-transform: uppercase; color: #6c757d; }
+.table td { vertical-align: middle; }
+
+.flujo-estados { display: flex; gap: .25rem; flex-wrap: wrap; }
+.flujo-estados .paso {
+  flex: 1; min-width: 110px; text-align: center; padding: .5rem; border-radius: .5rem;
+  background: #e9ecef; color: #6c757d; font-size: .85rem;
+}
+.flujo-estados .paso.hecho { background: #d1e7dd; color: #0f5132; }
+.flujo-estados .paso.actual { background: var(--taller-azul); color: #fff; font-weight: 600; }
+
+.login-fondo {
+  min-height: 100vh;
+  background: linear-gradient(135deg, var(--taller-azul) 0%, #2f5e85 60%, var(--taller-naranjo) 140%);
+}
+
+.mensajes .alert { margin-bottom: .75rem; }
+.form-label { font-weight: 500; }

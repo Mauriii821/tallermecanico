@@ -1,0 +1,32 @@
+{% extends "app/base.html" %}
+{% block titulo %}Mi perfil{% endblock %}
+{% block contenido %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-person-badge"></i> Mi perfil</span>
+        <span class="badge text-bg-primary fs-6">{{ rol_actual|default:"Sin rol" }}</span>
+      </div>
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-sm-4">Usuario</dt><dd class="col-sm-8">{{ user.username }}</dd>
+          <dt class="col-sm-4">Nombre</dt><dd class="col-sm-8">{{ user.get_full_name|default:"—" }}</dd>
+          <dt class="col-sm-4">Correo</dt><dd class="col-sm-8">{{ user.email|default:"—" }}</dd>
+          <dt class="col-sm-4">Teléfono</dt><dd class="col-sm-8">{{ perfil.telefono|default:"—" }}</dd>
+          {% if es_mecanico or perfil.especialidad %}
+          <dt class="col-sm-4">Especialidad</dt><dd class="col-sm-8">{{ perfil.especialidad|default:"—" }}</dd>
+          {% endif %}
+          <dt class="col-sm-4">Rol asignado</dt><dd class="col-sm-8">{{ rol_actual|default:"Sin rol" }}</dd>
+          <dt class="col-sm-4">Último acceso</dt><dd class="col-sm-8">{{ user.last_login|date:"d-m-Y H:i"|default:"—" }}</dd>
+          <dt class="col-sm-4">Cuenta creada</dt><dd class="col-sm-8">{{ user.date_joined|date:"d-m-Y" }}</dd>
+        </dl>
+      </div>
+      <div class="card-footer bg-white d-flex gap-2">
+        <a href="{% url 'editar_perfil' %}" class="btn btn-primary"><i class="bi bi-pencil"></i> Editar datos</a>
+        <a href="{% url 'cambiar_password' %}" class="btn btn-outline-secondary"><i class="bi bi-key"></i> Cambiar contraseña</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

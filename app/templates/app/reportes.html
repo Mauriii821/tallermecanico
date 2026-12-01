@@ -1,0 +1,72 @@
+{% extends "app/base.html" %}
+{% load taller_extras %}
+{% block titulo %}Reporte de órdenes{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h1 class="h3 mb-0"><i class="bi bi-file-earmark-bar-graph"></i> Reporte de órdenes de trabajo</h1>
+  <div class="btn-group">
+    <a href="?{% if parametros %}{{ parametros }}&{% endif %}exportar=pdf" class="btn btn-danger"><i class="bi bi-file-earmark-pdf"></i> PDF</a>
+    <a href="?{% if parametros %}{{ parametros }}&{% endif %}exportar=xlsx" class="btn btn-success"><i class="bi bi-file-earmark-excel"></i> Excel</a>
+    <a href="?{% if parametros %}{{ parametros }}&{% endif %}exportar=csv" class="btn btn-secondary"><i class="bi bi-filetype-csv"></i> CSV</a>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header"><i class="bi bi-funnel"></i> Filtros del reporte</div>
+  <div class="card-body">
+    <form method="get" class="row g-2">
+      <div class="col-md-3"><label class="form-label small">Desde</label>{{ form.desde }}</div>
+      <div class="col-md-3"><label class="form-label small">Hasta</label>{{ form.hasta }}</div>
+      <div class="col-md-3"><label class="form-label small">Estado</label>{{ form.estado }}</div>
+      <div class="col-md-3"><label class="form-label small">Mecánico</label>{{ form.mecanico }}</div>
+      <div class="col-md-3"><label class="form-label small">Prioridad</label>{{ form.prioridad }}</div>
+      <div class="col-md-3"><label class="form-label small">Buscar</label>{{ form.q }}</div>
+      <div class="col-md-3"><label class="form-label small">Ordenar por</label>{{ form.orden }}</div>
+      <div class="col-md-3 d-flex align-items-end gap-2">
+        <button class="btn btn-primary flex-fill"><i class="bi bi-search"></i> Generar</button>
+        <a href="{% url 'reportes' %}" class="btn btn-outline-secondary">Limpiar</a>
+      </div>
+      {% for error in form.hasta.errors %}<div class="col-12 text-danger small">{{ error }}</div>{% endfor %}
+    </form>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted small">Órdenes</div><div class="fs-3 fw-bold">{{ resumen.cantidad }}</div></div></div></div>
+  <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted small">Monto total</div><div class="fs-3 fw-bold">{{ resumen.monto|clp }}</div></div></div></div>
+  <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted small">Promedio por orden</div><div class="fs-3 fw-bold">{{ resumen.promedio|clp }}</div></div></div></div>
+  <div class="col-md-3"><div class="card h-100"><div class="card-body small">
+    <div class="text-muted">Por estado</div>
+    {% for etiqueta, n in resumen.por_estado %}<span class="badge text-bg-light me-1">{{ etiqueta }}: {{ n }}</span>{% empty %}—{% endfor %}
+  </div></div></div>
+</div>
+
+<div class="card">
+  <div class="card-header">Resultado: <span class="fw-normal text-muted">{{ filtros_texto }}</span></div>
+  <div class="table-responsive">
+    <table class="table table-sm table-striped mb-0">
+      <thead><tr><th>N°</th><th>Ingreso</th><th>Cliente</th><th>Patente</th><th>Vehículo</th><th>Mecánico</th><th>Prioridad</th><th>Estado</th><th class="text-end">Total</th></tr></thead>
+      <tbody>
+      {% for o in ordenes %}
+        <tr>
+          <td><a href="{{ o.get_absolute_url }}">{{ o.numero }}</a></td>
+          <td>{{ o.fecha_ingreso|date:"d-m-Y H:i" }}</td>
+          <td>{{ o.vehiculo.cliente.nombre }}</td>
+          <td>{{ o.vehiculo.patente }}</td>
+          <td>{{ o.vehiculo.marca }} {{ o.vehiculo.modelo }}</td>
+          <td>{% if o.mecanico %}{{ o.mecanico|nombre_usuario }}{% else %}Sin asignar{% endif %}</td>
+          <td>{{ o.get_prioridad_display }}</td>
+          <td><span class="badge text-bg-{{ o.estado|color_estado }}">{{ o.get_estado_display }}</span></td>
+          <td class="text-end">{{ o.total_calc|clp }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="9" class="text-center text-muted py-4">No hay órdenes para los filtros seleccionados.</td></tr>
+      {% endfor %}
+      </tbody>
+      {% if ordenes %}
+      <tfoot><tr class="fw-bold"><td colspan="8" class="text-end">TOTAL</td><td class="text-end">{{ resumen.monto|clp }}</td></tr></tfoot>
+      {% endif %}
+    </table>
+  </div>
+</div>
+{% endblock %}

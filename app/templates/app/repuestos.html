@@ -1,0 +1,65 @@
+{% extends "app/base.html" %}
+{% load taller_extras %}
+{% block titulo %}Repuestos{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h1 class="h3 mb-0"><i class="bi bi-nut"></i> Inventario de repuestos</h1>
+  {% if es_admin %}<a href="{% url 'repuesto_crear' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Nuevo repuesto</a>{% endif %}
+</div>
+<div class="card">
+  <div class="card-body">
+    <form method="get" class="row g-2 mb-3">
+      <div class="col-md-4"><input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Código, nombre o marca"></div>
+      <div class="col-md-2">
+        <select name="marca" class="form-select">
+          <option value="">Todas las marcas</option>
+          {% for m in marcas %}<option value="{{ m }}" {% if m == marca %}selected{% endif %}>{{ m }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select name="stock_bajo" class="form-select">
+          <option value="">Todo el stock</option>
+          <option value="1" {% if stock_bajo == '1' %}selected{% endif %}>Solo stock bajo</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select name="orden" class="form-select">
+          {% for valor, etiqueta in ordenes_validos.items %}<option value="{{ valor }}" {% if valor == orden_actual %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-2">
+        <button class="btn btn-outline-primary flex-fill"><i class="bi bi-search"></i></button>
+        <a href="{% url 'repuestos' %}" class="btn btn-outline-secondary">Limpiar</a>
+      </div>
+    </form>
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead><tr><th>Código</th><th>Repuesto</th><th>Marca</th><th class="text-end">Precio</th><th class="text-center">Stock</th><th class="text-center">Mínimo</th>{% if es_admin %}<th></th>{% endif %}</tr></thead>
+        <tbody>
+        {% for r in object_list %}
+          <tr class="{% if r.stock_bajo %}table-danger{% endif %}">
+            <td><code>{{ r.codigo }}</code></td>
+            <td class="fw-semibold">{{ r.nombre }}</td>
+            <td>{{ r.marca|default:"—" }}</td>
+            <td class="text-end">{{ r.precio|clp }}</td>
+            <td class="text-center">
+              {{ r.stock }}{% if r.stock_bajo %} <i class="bi bi-exclamation-triangle-fill text-danger" title="Stock bajo"></i>{% endif %}
+            </td>
+            <td class="text-center">{{ r.stock_minimo }}</td>
+            {% if es_admin %}
+            <td class="text-end text-nowrap">
+              <a href="{% url 'repuesto_editar' r.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+              <a href="{% url 'repuesto_eliminar' r.pk %}" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></a>
+            </td>
+            {% endif %}
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="text-center text-muted py-4">No se encontraron repuestos.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "app/_paginacion.html" %}
+  </div>
+</div>
+{% endblock %}

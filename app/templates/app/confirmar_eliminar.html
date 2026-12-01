@@ -1,0 +1,20 @@
+{% extends "app/base.html" %}
+{% block titulo %}Eliminar {{ entidad|lower }}{% endblock %}
+{% block contenido %}
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <div class="card border-danger">
+      <div class="card-header text-danger"><i class="bi bi-trash"></i> Confirmar eliminación</div>
+      <div class="card-body">
+        <p>¿Está seguro de que desea eliminar {{ entidad|lower }} <strong>{{ object }}</strong>?</p>
+        <p class="text-muted small mb-4">Esta acción no se puede deshacer y quedará registrada en el historial.</p>
+        <form method="post" class="d-flex gap-2">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-danger"><i class="bi bi-trash"></i> Sí, eliminar</button>
+          <a href="{{ url_cancelar }}" class="btn btn-outline-secondary">Cancelar</a>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
