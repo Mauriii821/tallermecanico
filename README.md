@@ -1,6 +1,7 @@
 # Sistema de Administración de Taller Mecánico
 **Sistema publicado:** https://mauriii2323.pythonanywhere.com
 **Repositorio:** https://github.com/Mauriii821/tallermecanico
+Integrantes: Mauricio Rojas, Fabian Andrade y Benjamin Vergara
 Proyecto de la **Evaluación Sumativa N°4 – Programación Back-End (TI3041)**, Inacap Curicó.
 
 Es una aplicación web en **Django** (compatible con 4.2 a 5.x) con **Django REST Framework** y **Bootstrap 5** para administrar un taller mecánico. Permite gestionar clientes, vehículos, el catálogo de servicios y el inventario de repuestos, y llevar las órdenes de trabajo desde que el vehículo ingresa hasta que se entrega al cliente.
