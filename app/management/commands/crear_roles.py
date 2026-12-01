@@ -1,7 +1,7 @@
 from django.contrib.auth.models import Group, Permission
 from django.core.management.base import BaseCommand
 
-from app.roles import ADMINISTRADOR, MECANICO, RECEPCIONISTA
+from app.roles import ADMINISTRADOR, CLIENTE, MECANICO, RECEPCIONISTA
 
 # Permisos de Django asociados a cada rol (además de las restricciones de las vistas).
 PERMISOS = {
@@ -18,11 +18,12 @@ PERMISOS = {
         "add_detalleservicio", "delete_detalleservicio",
         "add_detallerepuesto", "delete_detallerepuesto",
     ],
+    CLIENTE: [],  # sin permisos de Django: solo ve sus órdenes en el portal
 }
 
 
 class Command(BaseCommand):
-    help = "Crea los grupos de roles (Administrador, Recepcionista, Mecánico) con sus permisos."
+    help = "Crea los grupos de roles (Administrador, Recepcionista, Mecánico, Cliente) con sus permisos."
 
     def handle(self, *args, **options):
         permisos_taller = Permission.objects.filter(content_type__app_label="app")

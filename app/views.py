@@ -30,6 +30,7 @@ from django.views.generic import CreateView, DeleteView, DetailView, ListView, U
 
 from . import documentos, logica
 from .forms import (
+    AccesoClienteForm,
     AgregarRepuestoForm,
     AgregarServicioForm,
     CambiarPasswordForm,
@@ -70,6 +71,7 @@ from .models import (
 )
 from .roles import (
     ADMINISTRADOR,
+    CLIENTE,
     GESTION,
     MECANICO,
     ROLES,
@@ -240,6 +242,11 @@ def crear_usuario(request):
 def editar_usuario(request, pk):
     usuario = get_object_or_404(User, pk=pk)
     rol_anterior = rol_de(usuario)
+    if rol_anterior == CLIENTE:
+        # Las cuentas de cliente se manejan desde su ficha, para no convertirlas en personal
+        ficha = logica.cliente_de(usuario)
+        messages.info(request, "Las cuentas de cliente se administran desde la ficha del cliente.")
+        return redirect(ficha.get_absolute_url() if ficha else "usuarios")
     if request.method == "POST":
         form = UsuarioEditarForm(request.POST, instance=usuario)
         if form.is_valid():
@@ -297,6 +304,8 @@ def _ultimos_meses(cantidad=6):
 def inicio(request):
     usuario = request.user
     rol = rol_de(usuario)
+    if rol == CLIENTE:
+        return redirect("mis_ordenes")
     ordenes = ordenes_visibles(usuario)
     meses = _ultimos_meses(6)
     inicio_mes, fin_mes = meses[-1][1], meses[-1][2]
@@ -1004,7 +1013,7 @@ def quitar_repuesto(request, pk, detalle_pk):
 # ---------------------------------------------------------------------------
 # Comprobante PDF (funcionalidad adicional RF15)
 # ---------------------------------------------------------------------------
-@rol_requerido(*TODOS)
+@rol_requerido(*TODOS, CLIENTE)
 def comprobante_pdf(request, pk):
     orden = _obtener_orden(request, pk)
     enlace = documentos.url_seguimiento(orden, request)
@@ -1040,6 +1049,102 @@ def seguimiento(request, token):
         "flujo_estados": flujo,
         "indice_actual": flujo.index(orden.estado) if orden.estado in flujo else 0,
         "primer_nombre": orden.vehiculo.cliente.nombre.split()[0],
+    })
+
+
+# ===========================================================================
+# PORTAL DEL CLIENTE
+# ===========================================================================
+@rol_requerido(*GESTION)
+def acceso_cliente(request, pk):
+    """Crea la cuenta del cliente (usuario = su RUT) o le cambia la contraseña."""
+    cliente = get_object_or_404(Cliente, pk=pk)
+    usuario = cliente.usuario
+    if request.method == "POST":
+        form = AccesoClienteForm(request.POST, usuario=usuario)
+        if form.is_valid():
+            if usuario is None:
+                if User.objects.filter(username=cliente.rut).exists():
+                    messages.error(request, f"Ya existe un usuario con el nombre {cliente.rut}.")
+                    return redirect(cliente)
+                partes = cliente.nombre.split()
+                with transaction.atomic():
+                    usuario = User.objects.create_user(
+                        username=cliente.rut,
+                        email=cliente.email,
+                        password=form.cleaned_data["password1"],
+                        first_name=partes[0],
+                        last_name=" ".join(partes[1:]),
+                    )
+                    asignar_rol(usuario, CLIENTE)
+                    cliente.usuario = usuario
+                    cliente.save(update_fields=["usuario"])
+                registrar_historial(request.user, "CREAR", "Usuario",
+                                    f"Creó el acceso al portal del cliente {cliente.nombre} ({cliente.rut})", usuario.pk)
+                messages.success(request, f"Acceso creado. El cliente ingresa con su RUT {cliente.rut} y la contraseña indicada.")
+            else:
+                usuario.set_password(form.cleaned_data["password1"])
+                usuario.is_active = True
+                usuario.save()
+                registrar_historial(request.user, "EDITAR", "Usuario",
+                                    f"Cambió la contraseña del portal del cliente {cliente.nombre}", usuario.pk)
+                messages.success(request, "Contraseña del cliente actualizada.")
+            return redirect(cliente)
+        messages.error(request, "Revise los campos marcados.")
+    else:
+        form = AccesoClienteForm(usuario=usuario)
+    return render(request, "app/form_acceso_cliente.html", {"form": form, "cliente": cliente})
+
+
+@require_POST
+@rol_requerido(*GESTION)
+def desactivar_acceso_cliente(request, pk):
+    cliente = get_object_or_404(Cliente, pk=pk)
+    if cliente.usuario:
+        cliente.usuario.is_active = not cliente.usuario.is_active
+        cliente.usuario.save(update_fields=["is_active"])
+        estado = "activó" if cliente.usuario.is_active else "desactivó"
+        registrar_historial(request.user, "EDITAR", "Usuario",
+                            f"{estado.capitalize()} el acceso al portal del cliente {cliente.nombre}", cliente.usuario.pk)
+        messages.success(request, f"Se {estado} el acceso del cliente.")
+    return redirect(cliente)
+
+
+@rol_requerido(CLIENTE)
+def mis_ordenes(request):
+    """Portal del cliente: solo las órdenes de los vehículos registrados a su nombre y RUT."""
+    cliente = logica.cliente_de(request.user)
+    ordenes = []
+    vehiculos = []
+    if cliente:
+        vehiculos = cliente.vehiculos.all()
+        ordenes = con_totales(
+            OrdenTrabajo.objects.filter(vehiculo__cliente=cliente).select_related("vehiculo")
+        )
+    return render(request, "app/mis_ordenes.html", {
+        "cliente": cliente, "ordenes": ordenes, "vehiculos": vehiculos,
+    })
+
+
+@rol_requerido(CLIENTE)
+def mi_orden(request, pk):
+    """Detalle de solo lectura de una orden del propio cliente. Si es de otro cliente: 404."""
+    cliente = logica.cliente_de(request.user)
+    orden = get_object_or_404(
+        OrdenTrabajo.objects.select_related("vehiculo__cliente", "mecanico"), pk=pk, vehiculo__cliente=cliente,
+    )
+    flujo = [Estado.PENDIENTE, Estado.EN_PROCESO, Estado.FINALIZADA, Estado.ENTREGADA]
+    return render(request, "app/seguimiento.html", {
+        "taller_nombre": settings.TALLER_NOMBRE,
+        "taller_direccion": settings.TALLER_DIRECCION,
+        "taller_telefono": settings.TALLER_TELEFONO,
+        "orden": orden,
+        "servicios": orden.servicios.select_related("servicio"),
+        "repuestos": orden.repuestos.select_related("repuesto"),
+        "flujo_estados": flujo,
+        "indice_actual": flujo.index(orden.estado) if orden.estado in flujo else 0,
+        "primer_nombre": orden.vehiculo.cliente.nombre.split()[0],
+        "vista_cliente": True,
     })
 
 

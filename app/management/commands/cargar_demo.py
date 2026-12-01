@@ -26,7 +26,7 @@ from app.models import (
     Servicio,
     Vehiculo,
 )
-from app.roles import ADMINISTRADOR, MECANICO, RECEPCIONISTA, asignar_rol
+from app.roles import ADMINISTRADOR, CLIENTE, MECANICO, RECEPCIONISTA, asignar_rol
 from app.validators import calcular_dv
 
 User = get_user_model()
@@ -123,6 +123,7 @@ class Command(BaseCommand):
         elif Cliente.objects.exists():
             self.stdout.write(self.style.WARNING(
                 "Ya existen datos del taller; no se cargaron datos de ejemplo. Use --reset para regenerarlos."))
+            self._crear_usuario_cliente()
             return
 
         servicios = [Servicio.objects.create(nombre=n, descripcion=d, precio=p, duracion_horas=h)
@@ -132,6 +133,7 @@ class Command(BaseCommand):
         clientes = self._crear_clientes()
         vehiculos = self._crear_vehiculos(clientes)
         self._crear_ordenes(vehiculos, servicios, repuestos)
+        self._crear_usuario_cliente()
 
         self.stdout.write(self.style.SUCCESS(
             f"Datos de ejemplo cargados: {Cliente.objects.count()} clientes, {Vehiculo.objects.count()} vehículos, "
@@ -159,6 +161,27 @@ class Command(BaseCommand):
             estado = "creado" if creado else "ya existía"
             self.stdout.write(f"  Usuario {username} ({rol}) {estado}")
         self.usuarios = {u: User.objects.get(username=u) for u, *_ in USUARIOS}
+
+    def _crear_usuario_cliente(self):
+        """Usuario de prueba 'cliente' ligado a un cliente que tenga órdenes."""
+        usuario = User.objects.filter(username="cliente").first()
+        if usuario and Cliente.objects.filter(usuario=usuario).exists():
+            self.stdout.write("  Usuario cliente ya existía")
+            return
+        ficha = (Cliente.objects.filter(usuario__isnull=True, vehiculos__ordenes__isnull=False)
+                 .distinct().order_by("nombre").first())
+        if ficha is None:
+            return
+        if usuario is None:
+            partes = ficha.nombre.split()
+            usuario = User.objects.create_user(
+                username="cliente", password="Cliente.2026", email=ficha.email,
+                first_name=partes[0], last_name=" ".join(partes[1:]),
+            )
+        asignar_rol(usuario, CLIENTE)
+        ficha.usuario = usuario
+        ficha.save(update_fields=["usuario"])
+        self.stdout.write(f"  Usuario cliente (Cliente) ligado a {ficha.nombre}, RUT {ficha.rut}")
 
     def _crear_clientes(self):
         clientes = []

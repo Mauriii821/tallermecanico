@@ -1,6 +1,8 @@
 """Formularios del sistema con validaciones (RF03, RF04, RF07, RF09)."""
+import re
+
 from django import forms
-from django.contrib.auth import get_user_model
+from django.contrib.auth import get_user_model, password_validation
 from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm, UserCreationForm
 from django.utils import timezone
 
@@ -41,7 +43,36 @@ class BootstrapFormMixin:
 # Usuarios, perfil y roles (RF05, RF06, RF07)
 # ---------------------------------------------------------------------------
 class LoginForm(BootstrapFormMixin, AuthenticationForm):
-    pass
+    def clean_username(self):
+        # Los clientes ingresan con su RUT: se acepta con o sin puntos (12.345.678-5)
+        usuario = (self.cleaned_data.get("username") or "").strip()
+        if re.fullmatch(r"[\d.]{7,10}-?[\dkK]", usuario):
+            return normalizar_rut(usuario)
+        return usuario
+
+
+class AccesoClienteForm(BootstrapFormMixin, forms.Form):
+    """Contraseña de la cuenta con la que el cliente entra al portal."""
+
+    password1 = forms.CharField(label="Contraseña", strip=False, widget=forms.PasswordInput,
+                                help_text="Mínimo 8 caracteres; no puede ser solo números.")
+    password2 = forms.CharField(label="Repetir contraseña", strip=False, widget=forms.PasswordInput)
+
+    def __init__(self, *args, usuario=None, **kwargs):
+        self.usuario = usuario
+        super().__init__(*args, **kwargs)
+
+    def clean(self):
+        datos = super().clean()
+        p1, p2 = datos.get("password1"), datos.get("password2")
+        if p1 and p2 and p1 != p2:
+            self.add_error("password2", "Las contraseñas no coinciden.")
+        elif p1:
+            try:
+                password_validation.validate_password(p1, self.usuario)
+            except forms.ValidationError as error:
+                self.add_error("password1", error)
+        return datos
 
 
 class CambiarPasswordForm(BootstrapFormMixin, PasswordChangeForm):

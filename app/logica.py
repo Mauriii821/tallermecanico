@@ -24,7 +24,7 @@ from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from .models import DetalleRepuesto, DetalleServicio, Historial, OrdenTrabajo, Repuesto
-from .roles import ADMINISTRADOR, MECANICO, RECEPCIONISTA, rol_de
+from .roles import ADMINISTRADOR, CLIENTE, MECANICO, RECEPCIONISTA, rol_de
 from .validators import normalizar_patente
 
 logger = logging.getLogger(__name__)
@@ -140,16 +140,28 @@ class ReglaNegocioError(Exception):
 # ---------------------------------------------------------------------------
 # Permisos sobre una orden en particular
 # ---------------------------------------------------------------------------
+def cliente_de(user):
+    """Ficha de cliente ligada a la cuenta, o None si la cuenta no es de un cliente."""
+    from .models import Cliente
+
+    if user is None or not user.is_authenticated:
+        return None
+    return Cliente.objects.filter(usuario=user).first()
+
+
 def puede_ver_orden(user, orden):
     rol = rol_de(user)
     if rol in (ADMINISTRADOR, RECEPCIONISTA):
         return True
+    if rol == CLIENTE:
+        # El cliente solo ve las órdenes de los vehículos registrados a su nombre y RUT
+        return orden.vehiculo.cliente.usuario_id == user.pk
     return rol == MECANICO and orden.mecanico_id == user.pk
 
 
 def puede_trabajar_orden(user, orden):
-    """Agregar servicios/repuestos o registrar diagnóstico."""
-    return puede_ver_orden(user, orden)
+    """Agregar servicios/repuestos o registrar diagnóstico (nunca el cliente)."""
+    return rol_de(user) != CLIENTE and puede_ver_orden(user, orden)
 
 
 def ordenes_visibles(user, queryset=None):
@@ -157,6 +169,8 @@ def ordenes_visibles(user, queryset=None):
     qs = queryset if queryset is not None else OrdenTrabajo.objects.all()
     if rol_de(user) == MECANICO:
         return qs.filter(mecanico=user)
+    if rol_de(user) == CLIENTE:
+        return qs.filter(vehiculo__cliente__usuario=user)
     if rol_de(user) in (ADMINISTRADOR, RECEPCIONISTA):
         return qs
     return qs.none()

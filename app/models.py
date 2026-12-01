@@ -30,6 +30,11 @@ class Cliente(models.Model):
                               help_text="Se usa para avisar cuando el vehículo está listo.")
     direccion = models.CharField("dirección", max_length=200, blank=True)
     creado = models.DateTimeField(auto_now_add=True)
+    # Cuenta con la que el cliente entra al portal y ve solo sus órdenes
+    usuario = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="cliente", verbose_name="cuenta de acceso",
+    )
 
     class Meta:
         ordering = ["nombre"]

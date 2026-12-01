@@ -22,6 +22,12 @@
     </button>
     <div class="collapse navbar-collapse" id="menuPrincipal">
       <ul class="navbar-nav me-auto">
+        {% if es_cliente %}
+        <li class="nav-item">
+          <a class="nav-link {% if '/mis-ordenes/' in request.path %}active{% endif %}" href="{% url 'mis_ordenes' %}">
+            <i class="bi bi-clipboard-check"></i> Mis órdenes</a>
+        </li>
+        {% else %}
         <li class="nav-item">
           <a class="nav-link {% if request.resolver_match.url_name == 'inicio' %}active{% endif %}" href="{% url 'inicio' %}">
             <i class="bi bi-speedometer2"></i> Panel</a>
@@ -47,7 +53,8 @@
           <ul class="dropdown-menu">
             <li><a class="dropdown-item" href="{% url 'servicios' %}"><i class="bi bi-gear"></i> Servicios</a></li>
             <li><a class="dropdown-item" href="{% url 'repuestos' %}"><i class="bi bi-nut"></i> Repuestos</a></li>
-          </ul>
+            {% endif %}
+      </ul>
         </li>
         {% if es_gestion %}
         <li class="nav-item">

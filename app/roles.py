@@ -21,14 +21,18 @@ from django.core.exceptions import PermissionDenied
 ADMINISTRADOR = "Administrador"
 RECEPCIONISTA = "Recepcionista"
 MECANICO = "Mecánico"
+CLIENTE = "Cliente"
 
-ROLES = [ADMINISTRADOR, RECEPCIONISTA, MECANICO]
+ROLES = [ADMINISTRADOR, RECEPCIONISTA, MECANICO, CLIENTE]
 
-ROLES_CHOICES = [(rol, rol) for rol in ROLES]
+# Roles del personal del taller. El rol Cliente no se asigna desde "Usuarios":
+# su cuenta se crea desde la ficha del cliente para quedar ligada a su nombre y RUT.
+ROLES_PERSONAL = [ADMINISTRADOR, RECEPCIONISTA, MECANICO]
+ROLES_CHOICES = [(rol, rol) for rol in ROLES_PERSONAL]
 
 # Atajos para los permisos más usados en las vistas
 GESTION = (ADMINISTRADOR, RECEPCIONISTA)
-TODOS = (ADMINISTRADOR, RECEPCIONISTA, MECANICO)
+TODOS = (ADMINISTRADOR, RECEPCIONISTA, MECANICO)  # todo el personal (no incluye Cliente)
 
 
 def rol_de(user):
@@ -119,4 +123,5 @@ def rol_usuario(request):
         "es_recepcionista": rol == RECEPCIONISTA,
         "es_mecanico": rol == MECANICO,
         "es_gestion": rol in (ADMINISTRADOR, RECEPCIONISTA),
+        "es_cliente": rol == CLIENTE,
     }

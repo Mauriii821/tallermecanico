@@ -16,7 +16,7 @@ Es una aplicación web en **Django** (compatible con 4.2 a 5.x) con **Django RES
 | **RF03** CRUD | Crear, ver, editar y eliminar en clientes, vehículos, servicios, repuestos y órdenes, con mensajes de resultado y confirmación antes de eliminar. |
 | **RF04** Validaciones y reglas | RUT chileno con dígito verificador, formato de patente, teléfono, sin duplicados (RUT, patente, código de repuesto, nombre de servicio, correo de usuario). Las reglas de negocio están en `app/logica.py`. |
 | **RF05** Autenticación y sesiones | Inicio y cierre de sesión, nombre y rol en la barra, páginas protegidas, redirección al login con `?next=` y expiración de la sesión al cerrar el navegador o a las 8 horas. |
-| **RF06** Roles y permisos | 3 roles con grupos de Django: **Administrador**, **Recepcionista** y **Mecánico**. Los permisos se revisan en el servidor con `rol_requerido` y `RolRequeridoMixin` (en `app/roles.py`); si alguien escribe la URL a mano recibe **403**. El administrador asigna roles en *Usuarios*. |
+| **RF06** Roles y permisos | 4 roles con grupos de Django: **Administrador**, **Recepcionista**, **Mecánico** y **Cliente**. El cliente entra con su RUT a *Mis órdenes* y solo ve las órdenes de los vehículos registrados a su nombre; su cuenta se crea desde la ficha del cliente. Los permisos se revisan en el servidor con `rol_requerido` y `RolRequeridoMixin` (en `app/roles.py`); si alguien escribe la URL a mano recibe **403**. El administrador asigna roles en *Usuarios*. |
 | **RF07** Perfil | Ver y editar datos, cambiar contraseña y ver el rol asignado (*Mi perfil*). |
 | **RF08** Dashboard | 4 indicadores calculados desde la base de datos (distintos según el rol), gráfico de órdenes por estado, gráfico de órdenes e ingresos de 6 meses, órdenes recientes, actividad reciente y alerta de stock bajo. |
 | **RF09** Búsqueda y filtros | Búsqueda por texto en todos los listados. Filtros por estado, prioridad, mecánico y rango de fechas (órdenes), por marca y antigüedad (vehículos), por stock bajo (repuestos), etc. Hay ordenamiento y paginación. |
@@ -55,6 +55,9 @@ Es una aplicación web en **Django** (compatible con 4.2 a 5.x) con **Django RES
 | Historial | ✔ todo | ✔ propio | ✔ propio |
 | Gestión de usuarios y roles | ✔ | ✖ | ✖ |
 | API: GET / POST | ✔ / ✔ | ✔ / ✔ (sin repuestos) | ✔ / ✖ |
+| Crear o desactivar el acceso de un cliente | ✔ | ✔ | ✖ |
+
+El rol **Cliente** solo tiene acceso a *Mis órdenes*, al detalle y comprobante PDF de sus propias órdenes y a su perfil. Cualquier otra página le responde 403, y una orden de otro cliente le responde 404.
 
 ---
 
@@ -153,6 +156,9 @@ Luego abrir http://127.0.0.1:8000. Para regenerar los datos de ejemplo usar `pyt
 | Recepcionista | `recepcion` | `Recepcion.2026` |
 | Mecánico | `mecanico1` | `Mecanico.2026` |
 | Mecánico | `mecanico2` | `Mecanico.2026` |
+| Cliente | `cliente` | `Cliente.2026` |
+
+Las cuentas de cliente creadas desde la ficha del cliente usan su **RUT** como usuario (se puede escribir con o sin puntos).
 
 `cargar_demo` también crea 12 clientes, 15 vehículos, 8 servicios, 12 repuestos (algunos con stock bajo) y unas 38 órdenes repartidas en los últimos 6 meses, en todos los estados y con su historial.
 

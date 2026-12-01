@@ -24,6 +24,30 @@
         </dl>
       </div>
     </div>
+    <div class="card mt-3">
+      <div class="card-header"><i class="bi bi-person-lock"></i> Acceso al portal del cliente</div>
+      <div class="card-body">
+        {% if object.usuario %}
+          <p class="mb-2">
+            Usuario: <strong>{{ object.usuario.username }}</strong>
+            {% if object.usuario.is_active %}<span class="badge text-bg-success">Activo</span>{% else %}<span class="badge text-bg-secondary">Desactivado</span>{% endif %}
+          </p>
+          <p class="small text-muted">Último ingreso: {{ object.usuario.last_login|date:"d-m-Y H:i"|default:"nunca" }}</p>
+          <div class="d-flex gap-2 flex-wrap">
+            <a href="{% url 'acceso_cliente' object.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-key"></i> Cambiar contraseña</a>
+            <form method="post" action="{% url 'desactivar_acceso_cliente' object.pk %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm btn-outline-{% if object.usuario.is_active %}danger{% else %}success{% endif %}">
+                {% if object.usuario.is_active %}Desactivar acceso{% else %}Reactivar acceso{% endif %}
+              </button>
+            </form>
+          </div>
+        {% else %}
+          <p class="small text-muted">El cliente aún no tiene cuenta. Con ella podrá ingresar con su RUT y ver solo sus órdenes.</p>
+          <a href="{% url 'acceso_cliente' object.pk %}" class="btn btn-sm btn-primary"><i class="bi bi-person-plus"></i> Crear acceso</a>
+        {% endif %}
+      </div>
+    </div>
   </div>
   <div class="col-lg-8">
     <div class="card mb-3">

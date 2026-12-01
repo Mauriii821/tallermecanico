@@ -1,0 +1,29 @@
+{% extends "app/base.html" %}
+{# Crea la cuenta del cliente o le cambia la contraseña #}
+{% block titulo %}Acceso de {{ cliente.nombre }}{% endblock %}
+{% block contenido %}
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-person-lock"></i>
+        {% if cliente.usuario %}Cambiar contraseña del portal{% else %}Crear acceso al portal{% endif %}
+      </div>
+      <div class="card-body">
+        <p class="mb-1"><strong>{{ cliente.nombre }}</strong></p>
+        <p class="text-muted small">
+          El cliente ingresará con su RUT <strong>{{ cliente.rut }}</strong> como usuario y solo podrá ver
+          las órdenes de los vehículos registrados a su nombre.
+        </p>
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% include "app/_campos_form.html" %}
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Guardar</button>
+            <a href="{{ cliente.get_absolute_url }}" class="btn btn-outline-secondary">Cancelar</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

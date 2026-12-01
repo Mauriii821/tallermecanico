@@ -28,7 +28,7 @@ from rest_framework.reverse import reverse
 
 from .logica import ordenes_visibles, registrar_historial
 from .models import Cliente, OrdenTrabajo, Repuesto, Vehiculo
-from .roles import ADMINISTRADOR, RECEPCIONISTA, ROLES, tiene_rol
+from .roles import ADMINISTRADOR, RECEPCIONISTA, TODOS, tiene_rol
 from .serializers import ClienteSerializer, OrdenTrabajoSerializer, RepuestoSerializer, VehiculoSerializer
 
 
@@ -36,7 +36,7 @@ from .serializers import ClienteSerializer, OrdenTrabajoSerializer, RepuestoSeri
 # Permisos de la API
 # ---------------------------------------------------------------------------
 class LecturaPersonalEscrituraGestion(BasePermission):
-    """GET: cualquier usuario con rol. POST: Administrador o Recepcionista."""
+    """GET: cualquier rol del personal. POST: Administrador o Recepcionista. Los clientes no usan la API."""
 
     message = "Su rol no tiene permiso para registrar información mediante la API."
 
@@ -44,7 +44,7 @@ class LecturaPersonalEscrituraGestion(BasePermission):
         if not (request.user and request.user.is_authenticated):
             return False
         if request.method in SAFE_METHODS:
-            return tiene_rol(request.user, *ROLES)
+            return tiene_rol(request.user, *TODOS)
         return tiene_rol(request.user, ADMINISTRADOR, RECEPCIONISTA)
 
 
@@ -57,7 +57,7 @@ class LecturaPersonalEscrituraAdmin(BasePermission):
         if not (request.user and request.user.is_authenticated):
             return False
         if request.method in SAFE_METHODS:
-            return tiene_rol(request.user, *ROLES)
+            return tiene_rol(request.user, *TODOS)
         return tiene_rol(request.user, ADMINISTRADOR)
 
 

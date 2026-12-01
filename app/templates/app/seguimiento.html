@@ -81,7 +81,14 @@
           </table>
         </div>
       </div>
-      <p class="text-muted small text-center mt-3">Información actualizada al {% now "d-m-Y H:i" %}. Esta página no requiere iniciar sesión.</p>
+      {% if vista_cliente %}
+        <div class="d-flex gap-2 justify-content-center mt-3">
+          <a href="{% url 'mis_ordenes' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Volver a mis órdenes</a>
+          <a href="{% url 'orden_comprobante' orden.pk %}" target="_blank" class="btn btn-outline-dark"><i class="bi bi-file-earmark-pdf"></i> Comprobante PDF</a>
+        </div>
+      {% else %}
+        <p class="text-muted small text-center mt-3">Información actualizada al {% now "d-m-Y H:i" %}. Esta página no requiere iniciar sesión.</p>
+      {% endif %}
     {% endif %}
   </div>
 </div>
