@@ -1,5 +1,6 @@
 # Sistema de Administración de Taller Mecánico
-
+**Sistema publicado:** https://mauriii2323.pythonanywhere.com
+**Repositorio:** https://github.com/Mauriii821/tallermecanico
 Proyecto de la **Evaluación Sumativa N°4 – Programación Back-End (TI3041)**, Inacap Curicó.
 
 Es una aplicación web en **Django** (compatible con 4.2 a 5.x) con **Django REST Framework** y **Bootstrap 5** para administrar un taller mecánico. Permite gestionar clientes, vehículos, el catálogo de servicios y el inventario de repuestos, y llevar las órdenes de trabajo desde que el vehículo ingresa hasta que se entrega al cliente.
@@ -293,6 +294,6 @@ DEFAULT_FROM_EMAIL=Taller Mecánico <sucorreo@gmail.com>
 
 ## 9. Declaración de uso de inteligencia artificial
 
-> *(Complete o ajuste este texto según cómo trabajó usted.)*
 >
-> Para este proyecto utilicé **Claude (Anthropic)** como asistente de programación. Me sirvió para generar la estructura inicial del proyecto Django, los modelos, las vistas y las plantillas, y para redactar este README. Revisé, ejecuté y probé el código en mi equipo, ajusté lo necesario y realicé el despliegue en el hosting. Comprendo el funcionamiento de cada módulo y puedo explicar las soluciones implementadas durante la defensa.
+>
+> Para este proyecto utilicé Claude (Anthropic) como asistente de programación. Me sirvió para generar la estructura inicial del proyecto Django, los modelos, las vistas y las plantillas, y para redactar este README. Revisé, ejecuté y probé el código en mi equipo, ajusté lo necesario y realicé el despliegue en el hosting. Además, adapté la organización del proyecto a la estructura trabajada en clases y utilicé la herramienta para resolver los errores que surgieron durante la instalación y el despliegue. El uso de IA fue un apoyo en el desarrollo; la revisión, las pruebas y las decisiones finales sobre el sistema fueron mías.
