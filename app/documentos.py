@@ -6,16 +6,21 @@ Generación de documentos con ReportLab y openpyxl.
 - notificar_orden_finalizada: correo automático al cliente con el comprobante
   adjunto cuando la orden pasa a FINALIZADA (RF15). En desarrollo el correo se
   imprime en la consola (EMAIL_BACKEND de consola).
+- Código QR de seguimiento (RF15): cada orden tiene un enlace público firmado
+  que el cliente abre al escanear el QR del comprobante, sin iniciar sesión.
 
 Las funciones reciben objetos ya consultados, por lo que lo exportado es
 exactamente lo que se muestra en pantalla.
 """
+import base64
 import csv
 import io
 import logging
 
 from django.conf import settings
+from django.core import signing
 from django.core.mail import EmailMessage
+from django.urls import reverse
 from django.utils import timezone
 
 logger = logging.getLogger(__name__)
@@ -41,9 +46,70 @@ def _nombre_usuario(usuario):
 
 
 # ---------------------------------------------------------------------------
+# Seguimiento con código QR (funcionalidad adicional RF15)
+# ---------------------------------------------------------------------------
+_SAL_SEGUIMIENTO = "app.seguimiento-orden"
+
+
+def token_seguimiento(orden):
+    """Token firmado con la SECRET_KEY: '36:Xk3...'. No se puede adivinar ni modificar."""
+    return signing.Signer(salt=_SAL_SEGUIMIENTO).sign(str(orden.pk))
+
+
+def pk_desde_token(token):
+    """Devuelve el id de la orden si el token es válido, o None si fue alterado."""
+    try:
+        return int(signing.Signer(salt=_SAL_SEGUIMIENTO).unsign(token))
+    except (signing.BadSignature, ValueError):
+        return None
+
+
+def url_seguimiento(orden, request=None):
+    """URL absoluta de la página pública de seguimiento de la orden."""
+    ruta = reverse("seguimiento", args=[token_seguimiento(orden)])
+    if request is not None:
+        return request.build_absolute_uri(ruta)
+    return settings.SITIO_URL.rstrip("/") + ruta
+
+
+def qr_dibujo(texto, tam):
+    """Código QR como dibujo de ReportLab (sirve para el PDF y para generar SVG)."""
+    from reportlab.graphics.barcode.qr import QrCodeWidget
+    from reportlab.graphics.shapes import Drawing
+
+    widget = QrCodeWidget(texto)
+    widget.barLevel = "M"
+    x1, y1, x2, y2 = widget.getBounds()
+    dibujo = Drawing(tam, tam, transform=[tam / (x2 - x1), 0, 0, tam / (y2 - y1), 0, 0])
+    dibujo.add(widget)
+    return dibujo
+
+
+def qr_data_uri(texto):
+    """Código QR como imagen SVG liviana (un solo trazado) para usar en <img src="...">."""
+    from reportlab.graphics.barcode import qrencoder
+
+    codigo = qrencoder.QRCode(None, qrencoder.QRErrorCorrectLevel.M)
+    codigo.addData(texto)
+    codigo.make()
+    n = codigo.getModuleCount()
+    borde = 4  # margen blanco que exige el estándar QR
+    trazos = "".join(
+        f"M{c + borde} {f + borde}h1v1h-1z"
+        for f in range(n) for c in range(n) if codigo.isDark(f, c)
+    )
+    lado = n + 2 * borde
+    svg = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {lado} {lado}" shape-rendering="crispEdges">'
+        f'<rect width="{lado}" height="{lado}" fill="#fff"/><path d="{trazos}" fill="#000"/></svg>'
+    )
+    return "data:image/svg+xml;base64," + base64.b64encode(svg.encode("utf-8")).decode("ascii")
+
+
+# ---------------------------------------------------------------------------
 # Comprobante PDF de la orden (funcionalidad adicional RF15)
 # ---------------------------------------------------------------------------
-def comprobante_orden_pdf(orden):
+def comprobante_orden_pdf(orden, enlace_seguimiento=None):
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import letter
     from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
@@ -57,10 +123,28 @@ def comprobante_orden_pdf(orden):
     pequeno = ParagraphStyle("pequeno", parent=estilos["Normal"], fontSize=9, leading=11)
     elementos = []
 
-    elementos.append(Paragraph(settings.TALLER_NOMBRE, estilos["Title"]))
-    elementos.append(Paragraph(f"{settings.TALLER_DIRECCION} · {settings.TALLER_TELEFONO}", pequeno))
-    elementos.append(Spacer(1, 0.4 * cm))
-    elementos.append(Paragraph(f"Comprobante de orden de trabajo {orden.numero}", estilos["Heading2"]))
+    encabezado = [
+        Paragraph(settings.TALLER_NOMBRE, ParagraphStyle("titulo", parent=estilos["Title"], alignment=0)),
+        Paragraph(f"{settings.TALLER_DIRECCION} · {settings.TALLER_TELEFONO}", pequeno),
+        Spacer(1, 0.3 * cm),
+        Paragraph(f"Comprobante de orden de trabajo {orden.numero}", estilos["Heading2"]),
+    ]
+    if enlace_seguimiento:
+        # Código QR para que el cliente consulte el estado de su orden
+        celda_qr = [
+            qr_dibujo(enlace_seguimiento, 3.2 * cm),
+            Paragraph("Escanee para ver<br/>su orden en línea",
+                      ParagraphStyle("qr", parent=pequeno, fontSize=7.5, leading=9, alignment=1)),
+        ]
+        cabecera = Table([[encabezado, celda_qr]], colWidths=[13.3 * cm, 3.7 * cm])
+        cabecera.setStyle(TableStyle([
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("ALIGN", (1, 0), (1, 0), "CENTER"),
+            ("LEFTPADDING", (0, 0), (0, 0), 0),
+        ]))
+        elementos.append(cabecera)
+    else:
+        elementos.extend(encabezado)
 
     vehiculo = orden.vehiculo
     cliente = vehiculo.cliente
@@ -111,6 +195,9 @@ def comprobante_orden_pdf(orden):
     ]))
     elementos.append(tabla)
     elementos.append(Spacer(1, 0.8 * cm))
+    if enlace_seguimiento:
+        elementos.append(Paragraph(f"Seguimiento en línea: {_escapar(enlace_seguimiento)}", pequeno))
+        elementos.append(Spacer(1, 0.15 * cm))
     elementos.append(Paragraph(
         f"Documento generado automáticamente el {_fecha(timezone.now())}. "
         "Este comprobante no reemplaza a la boleta o factura.", pequeno))
@@ -251,12 +338,16 @@ def reporte_pdf(ordenes, resumen, filtros_texto):
 # ---------------------------------------------------------------------------
 # Correo automático al finalizar una orden (RF15)
 # ---------------------------------------------------------------------------
-def notificar_orden_finalizada(orden, usuario=None):
+def notificar_orden_finalizada(orden, usuario=None, enlace_seguimiento=None):
     """Devuelve True si el correo se envió, False si no se pudo o el cliente no tiene correo."""
     cliente = orden.vehiculo.cliente
     if not cliente.email:
         return False
     asunto = f"Su vehículo {orden.vehiculo.patente} está listo - {settings.TALLER_NOMBRE}"
+    enlace = (
+        f"También puede ver su orden en línea, o escaneando el código QR del comprobante:\n{enlace_seguimiento}\n\n"
+        if enlace_seguimiento else "\n"
+    )
     cuerpo = (
         f"Estimado/a {cliente.nombre}:\n\n"
         f"Le informamos que la orden de trabajo {orden.numero} de su vehículo "
@@ -264,12 +355,14 @@ def notificar_orden_finalizada(orden, usuario=None):
         f"ha sido finalizada y está lista para ser retirada.\n\n"
         f"Diagnóstico: {orden.diagnostico}\n"
         f"Total a pagar: {formato_clp(orden.total)}\n\n"
-        f"Adjuntamos el comprobante con el detalle de servicios y repuestos.\n\n"
+        f"Adjuntamos el comprobante con el detalle de servicios y repuestos.\n"
+        f"{enlace}"
         f"Atentamente,\n{settings.TALLER_NOMBRE}\n{settings.TALLER_DIRECCION} · {settings.TALLER_TELEFONO}"
     )
     try:
         correo = EmailMessage(asunto, cuerpo, settings.DEFAULT_FROM_EMAIL, [cliente.email])
-        correo.attach(f"comprobante_{orden.numero}.pdf", comprobante_orden_pdf(orden), "application/pdf")
+        correo.attach(f"comprobante_{orden.numero}.pdf", comprobante_orden_pdf(orden, enlace_seguimiento),
+                      "application/pdf")
         correo.send(fail_silently=False)
     except Exception:
         logger.exception("No se pudo enviar el correo de la orden %s", orden.numero)

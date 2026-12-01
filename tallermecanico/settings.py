@@ -143,6 +143,11 @@ SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 
 MESSAGE_TAGS = {message_constants.ERROR: "danger"}
 
+# Si un formulario llega con un token CSRF vencido (por ejemplo, la página de
+# login quedó abierta mientras se iniciaba sesión en otra pestaña), se muestra
+# una página propia en vez del error 403 genérico de Django.
+CSRF_FAILURE_VIEW = "app.views.csrf_fallido"
+
 # Django REST Framework
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
@@ -164,6 +169,10 @@ EMAIL_USE_TLS = _env_bool("EMAIL_USE_TLS", True)
 EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "Taller Mecánico <no-responder@taller.local>")
+
+# Dirección pública del sistema, usada en los enlaces del código QR cuando no hay
+# una petición web disponible. Ej.: https://usuario.pythonanywhere.com
+SITIO_URL = os.environ.get("SITIO_URL", "http://127.0.0.1:8000")
 
 # Datos del taller usados en comprobantes y reportes
 TALLER_NOMBRE = os.environ.get("TALLER_NOMBRE", "Taller Mecánico Curicó")

@@ -323,3 +323,10 @@ class FiltroHistorialForm(BootstrapFormMixin, forms.Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["usuario"].queryset = User.objects.order_by("username")
+
+    def clean(self):
+        datos = super().clean()
+        desde, hasta = datos.get("desde"), datos.get("hasta")
+        if desde and hasta and desde > hasta:
+            self.add_error("hasta", "La fecha 'hasta' debe ser posterior a 'desde'.")
+        return datos

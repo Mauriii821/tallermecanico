@@ -25,7 +25,7 @@ Es una aplicación web en **Django** (compatible con 4.2 a 5.x) con **Django RES
 | **RF12** Historial | Registra usuario, tipo de operación, fecha y hora, entidad y detalle. El administrador ve todo; los demás roles ven solo sus acciones. |
 | **RF13** API REST | DRF con GET y POST en JSON sobre la misma base de datos. Ver sección 6. |
 | **RF14** Hosting | Guía para PythonAnywhere en la sección 7. |
-| **RF15** Funcionalidad adicional | **Comprobante PDF** de cada orden (ReportLab) y **correo automático** al cliente con ese comprobante adjunto cuando la orden pasa a *Finalizada*. |
+| **RF15** Funcionalidad adicional | **Comprobante PDF** de cada orden (ReportLab), **código QR de seguimiento** (el cliente lo escanea y ve el estado y detalle de su orden sin iniciar sesión, en `/seguimiento/<token>/` con enlace firmado), **correo automático** al cliente con el comprobante adjunto cuando la orden pasa a *Finalizada*, y **exportación de reportes a PDF y Excel**. |
 
 ### Reglas de negocio (RF04)
 
@@ -239,6 +239,7 @@ POST /api/vehiculos/
    DJANGO_DEBUG=False
    DJANGO_ALLOWED_HOSTS=SUUSUARIO.pythonanywhere.com
    DJANGO_CSRF_TRUSTED_ORIGINS=https://SUUSUARIO.pythonanywhere.com
+   SITIO_URL=https://SUUSUARIO.pythonanywhere.com
    ```
    Para generar la clave: `python -c "import secrets; print(secrets.token_urlsafe(50))"`
 4. Prepare la base de datos y los archivos estáticos:

@@ -27,7 +27,7 @@
     {% if orden.estado == 'CANCELADA' %}
       <div class="alert alert-danger mb-0"><i class="bi bi-x-octagon"></i> Esta orden fue cancelada. Los repuestos fueron devueltos al inventario.</div>
     {% else %}
-      <div class="flujo-estados mb-3">
+      <div class="flujo-estados {% if estados_permitidos or orden.esta_activa %}mb-3{% endif %}">
         {% for paso in flujo_estados %}
           <div class="paso {% if paso == orden.estado %}actual{% elif forloop.counter0 < indice_actual %}hecho{% endif %}" data-paso="{{ paso }}">{{ paso.label }}</div>
         {% endfor %}
@@ -69,6 +69,18 @@
           {% if orden.fecha_finalizacion %}<dt>Finalizada</dt><dd>{{ orden.fecha_finalizacion|date:"d-m-Y H:i" }}</dd>{% endif %}
           {% if orden.fecha_entrega %}<dt>Entregada</dt><dd class="mb-0">{{ orden.fecha_entrega|date:"d-m-Y H:i" }}</dd>{% endif %}
         </dl>
+      </div>
+    </div>
+    <div class="card mb-3">
+      <div class="card-header"><i class="bi bi-qr-code"></i> Seguimiento para el cliente</div>
+      <div class="card-body text-center">
+        <img src="{{ qr_seguimiento }}" alt="Código QR de seguimiento de la orden {{ orden.numero }}" width="160" height="160" class="mb-2">
+        <p class="small text-muted mb-2">Al escanearlo, el cliente ve el estado y el detalle de su orden sin iniciar sesión. También viene impreso en el comprobante PDF.</p>
+        <div class="input-group input-group-sm">
+          <input type="text" class="form-control" value="{{ enlace_seguimiento }}" id="enlace-seguimiento" readonly aria-label="Enlace de seguimiento">
+          <button type="button" class="btn btn-outline-secondary" id="copiar-enlace" title="Copiar enlace"><i class="bi bi-clipboard"></i></button>
+          <a href="{{ enlace_seguimiento }}" target="_blank" class="btn btn-outline-primary" title="Abrir"><i class="bi bi-box-arrow-up-right"></i></a>
+        </div>
       </div>
     </div>
     <div class="card">
@@ -191,4 +203,15 @@
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.getElementById('copiar-enlace').addEventListener('click', function () {
+    var campo = document.getElementById('enlace-seguimiento');
+    campo.select();
+    if (navigator.clipboard) { navigator.clipboard.writeText(campo.value); } else { document.execCommand('copy'); }
+    this.innerHTML = '<i class="bi bi-clipboard-check"></i>';
+  });
+</script>
 {% endblock %}

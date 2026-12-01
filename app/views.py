@@ -11,6 +11,7 @@ Secciones:
 from collections import Counter
 from datetime import timedelta
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth import views as auth_views
@@ -23,6 +24,7 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
@@ -87,7 +89,10 @@ User = get_user_model()
 class IniciarSesionView(auth_views.LoginView):
     template_name = "app/login.html"
     authentication_form = LoginForm
-    redirect_authenticated_user = True
+    # Se permite abrir el login aunque ya haya una sesión iniciada, para poder
+    # cambiar de cuenta (por ejemplo, de mecánico a administrador). Al ingresar
+    # con otra cuenta, Django cierra la sesión anterior automáticamente.
+    redirect_authenticated_user = False
 
     def form_valid(self, form):
         respuesta = super().form_valid(form)
@@ -99,10 +104,41 @@ class IniciarSesionView(auth_views.LoginView):
 class CerrarSesionView(auth_views.LogoutView):
     """Django 5 exige que el cierre de sesión se haga por POST."""
 
+    http_method_names = ["get", "post", "options"]
+
+    def get(self, request, *args, **kwargs):
+        # Si alguien escribe /logout/ en la barra, no se muestra una página en blanco (405)
+        if request.user.is_authenticated:
+            messages.info(request, "Para cerrar sesión use la opción \"Cerrar sesión\" del menú de usuario.")
+            return redirect("inicio")
+        return redirect("login")
+
     def post(self, request, *args, **kwargs):
         respuesta = super().post(request, *args, **kwargs)
         messages.info(request, "Sesión cerrada correctamente.")
         return respuesta
+
+
+def csrf_fallido(request, reason=""):
+    """
+    Se ejecuta cuando un formulario llega con un token CSRF vencido.
+
+    Caso típico: la página de login quedó abierta (o se volvió a ella con el
+    botón Atrás) y entretanto se inició sesión con otra cuenta. Iniciar sesión
+    renueva el token, así que el formulario antiguo queda inválido.
+    En vez del error 403 genérico, se vuelve a mostrar la página con un aviso.
+    """
+    if request.path == reverse("login"):
+        messages.warning(request, "La página de inicio de sesión había caducado. Ingrese sus datos nuevamente.")
+        destino = reverse("login")
+        siguiente = request.POST.get("next") or request.GET.get("next")
+        if siguiente and siguiente.startswith("/") and not siguiente.startswith("//"):
+            destino += f"?next={siguiente}"
+        return redirect(destino)
+    volver = request.META.get("HTTP_REFERER", "")
+    if not url_has_allowed_host_and_scheme(volver, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        volver = reverse("inicio")
+    return render(request, "app/csrf_fallido.html", {"volver": volver}, status=403)
 
 
 # ---------------------------------------------------------------------------
@@ -843,6 +879,9 @@ def detalle_orden(request, pk):
         "puede_trabajar": puede_trabajar,
         "historial_orden": orden_historial(orden),
     }
+    # Código QR de seguimiento para entregar al cliente (RF15)
+    enlace = documentos.url_seguimiento(orden, request)
+    contexto.update({"enlace_seguimiento": enlace, "qr_seguimiento": documentos.qr_data_uri(enlace)})
     if puede_trabajar:
         contexto.update({
             "form_diagnostico": DiagnosticoForm(instance=orden),
@@ -867,7 +906,9 @@ def cambiar_estado(request, pk):
         messages.error(request, "Estado no válido.")
         return redirect(orden)
     try:
-        correo_enviado = logica.cambiar_estado(orden, nuevo, request.user)
+        correo_enviado = logica.cambiar_estado(
+            orden, nuevo, request.user, documentos.url_seguimiento(orden, request)
+        )
     except logica.ReglaNegocioError as error:
         messages.error(request, str(error))
         return redirect(orden)
@@ -966,10 +1007,40 @@ def quitar_repuesto(request, pk, detalle_pk):
 @rol_requerido(*TODOS)
 def comprobante_pdf(request, pk):
     orden = _obtener_orden(request, pk)
-    respuesta = HttpResponse(documentos.comprobante_orden_pdf(orden), content_type="application/pdf")
+    enlace = documentos.url_seguimiento(orden, request)
+    respuesta = HttpResponse(documentos.comprobante_orden_pdf(orden, enlace), content_type="application/pdf")
     descarga = "attachment" if request.GET.get("descargar") else "inline"
     respuesta["Content-Disposition"] = f'{descarga}; filename="comprobante_{orden.numero}.pdf"'
     return respuesta
+
+
+def seguimiento(request, token):
+    """
+    Página PÚBLICA que el cliente abre al escanear el QR de su comprobante (RF15).
+
+    No requiere iniciar sesión: el enlace lleva un token firmado con la
+    SECRET_KEY, así que no se puede adivinar el de otra orden ni modificarlo.
+    Solo muestra datos de la orden, sin RUT, teléfono ni correo del cliente.
+    """
+    taller = {
+        "taller_nombre": settings.TALLER_NOMBRE,
+        "taller_direccion": settings.TALLER_DIRECCION,
+        "taller_telefono": settings.TALLER_TELEFONO,
+    }
+    pk = documentos.pk_desde_token(token)
+    if pk is None:
+        return render(request, "app/seguimiento.html", {**taller, "invalido": True}, status=404)
+    orden = get_object_or_404(OrdenTrabajo.objects.select_related("vehiculo__cliente", "mecanico"), pk=pk)
+    flujo = [Estado.PENDIENTE, Estado.EN_PROCESO, Estado.FINALIZADA, Estado.ENTREGADA]
+    return render(request, "app/seguimiento.html", {
+        **taller,
+        "orden": orden,
+        "servicios": orden.servicios.select_related("servicio"),
+        "repuestos": orden.repuestos.select_related("repuesto"),
+        "flujo_estados": flujo,
+        "indice_actual": flujo.index(orden.estado) if orden.estado in flujo else 0,
+        "primer_nombre": orden.vehiculo.cliente.nombre.split()[0],
+    })
 
 
 # ===========================================================================

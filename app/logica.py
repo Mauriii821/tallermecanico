@@ -194,7 +194,7 @@ def validar_orden_editable(orden):
 # ---------------------------------------------------------------------------
 # Cambio de estado (RF10)
 # ---------------------------------------------------------------------------
-def cambiar_estado(orden, nuevo_estado, usuario):
+def cambiar_estado(orden, nuevo_estado, usuario, enlace_seguimiento=None):
     nuevo_estado = Estado(nuevo_estado)
     anterior = Estado(orden.estado)
 
@@ -231,7 +231,7 @@ def cambiar_estado(orden, nuevo_estado, usuario):
         # Funcionalidad adicional (RF15): aviso por correo con el comprobante PDF
         from .documentos import notificar_orden_finalizada
 
-        return notificar_orden_finalizada(orden, usuario)
+        return notificar_orden_finalizada(orden, usuario, enlace_seguimiento)
     return None
 
 

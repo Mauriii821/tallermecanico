@@ -120,6 +120,21 @@
       if (!confirm(f.dataset.confirmar)) { e.preventDefault(); }
     });
   });
+  // Evita el doble clic en los formularios POST: un segundo envío llegaría con
+  // un token CSRF ya renovado (por ejemplo, al iniciar sesión) y fallaría.
+  document.querySelectorAll('form[method="post"]').forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+      if (e.defaultPrevented) { return; }
+      if (f.dataset.enviado) { e.preventDefault(); return; }
+      f.dataset.enviado = '1';
+      f.querySelectorAll('button[type="submit"], button:not([type])').forEach(function (b) {
+        setTimeout(function () { b.disabled = true; }, 0);
+      });
+    });
+  });
+  // Si el navegador muestra una página guardada al usar "Atrás", se recarga
+  // para que los formularios tengan un token CSRF vigente.
+  window.addEventListener('pageshow', function (e) { if (e.persisted) { window.location.reload(); } });
 </script>
 {% block scripts %}{% endblock %}
 </body>

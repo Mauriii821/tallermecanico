@@ -1,0 +1,12 @@
+{% extends "app/base.html" %}
+{% block titulo %}Formulario caducado{% endblock %}
+{% block contenido %}
+<div class="text-center py-5">
+  <i class="bi bi-hourglass-bottom display-1 text-warning"></i>
+  <h1 class="h3 mt-3">El formulario había caducado</h1>
+  <p class="text-muted">La página estaba abierta desde antes de un inicio o cierre de sesión, por eso no se guardó nada.<br>
+    Vuelva a abrir la página e intente nuevamente.</p>
+  <a href="{{ volver }}" class="btn btn-primary"><i class="bi bi-arrow-clockwise"></i> Volver a la página</a>
+  <a href="{% url 'inicio' %}" class="btn btn-outline-secondary">Ir al panel</a>
+</div>
+{% endblock %}

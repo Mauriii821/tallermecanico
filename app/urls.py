@@ -58,6 +58,9 @@ urlpatterns = [
          name="orden_quitar_repuesto"),
     path("ordenes/<int:pk>/comprobante.pdf", views.comprobante_pdf, name="orden_comprobante"),
 
+    # Seguimiento público con código QR (sin iniciar sesión)
+    path("seguimiento/<str:token>/", views.seguimiento, name="seguimiento"),
+
     # Reportes e historial
     path("reportes/", views.reporte_ordenes, name="reportes"),
     path("historial/", views.historial, name="historial"),

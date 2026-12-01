@@ -1,0 +1,88 @@
+{% extends "app/base.html" %}
+{% load taller_extras %}
+{% block titulo %}{% if invalido %}Enlace no válido{% else %}Seguimiento {{ orden.numero }}{% endif %}{% endblock %}
+{% block contenido %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="text-center mb-4">
+      <i class="bi bi-wrench-adjustable-circle-fill display-5" style="color: var(--taller-azul)"></i>
+      <h1 class="h4 mt-2 mb-0">{{ taller_nombre }}</h1>
+      <span class="text-muted small">{{ taller_direccion }} · {{ taller_telefono }}</span>
+    </div>
+
+    {% if invalido %}
+      <div class="card">
+        <div class="card-body text-center py-5">
+          <i class="bi bi-qr-code-scan display-4 text-warning"></i>
+          <h2 class="h5 mt-3">El enlace de seguimiento no es válido</h2>
+          <p class="text-muted mb-0">Revise que el código QR o el enlace estén completos, o comuníquese con el taller.</p>
+        </div>
+      </div>
+    {% else %}
+      <div class="card mb-3">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+            <div>
+              <h2 class="h5 mb-1">Hola, {{ primer_nombre }}</h2>
+              <span class="text-muted">Orden de trabajo <strong>{{ orden.numero }}</strong> · ingresada el {{ orden.fecha_ingreso|date:"d-m-Y H:i" }}</span>
+            </div>
+            <span class="badge text-bg-{{ orden.estado|color_estado }} fs-6">{{ orden.get_estado_display }}</span>
+          </div>
+
+          {% if orden.estado == 'CANCELADA' %}
+            <div class="alert alert-danger mb-0"><i class="bi bi-x-octagon"></i> Esta orden fue cancelada. Si tiene dudas, comuníquese con el taller.</div>
+          {% else %}
+            <div class="flujo-estados mb-3">
+              {% for paso in flujo_estados %}
+                <div class="paso {% if paso == orden.estado %}actual{% elif forloop.counter0 < indice_actual %}hecho{% endif %}">{{ paso.label }}</div>
+              {% endfor %}
+            </div>
+            {% if orden.estado == 'FINALIZADA' %}
+              <div class="alert alert-success mb-0"><i class="bi bi-check-circle"></i> Su vehículo está listo para ser retirado.</div>
+            {% elif orden.estado == 'ENTREGADA' %}
+              <div class="alert alert-secondary mb-0"><i class="bi bi-hand-thumbs-up"></i> Su vehículo fue entregado el {{ orden.fecha_entrega|date:"d-m-Y H:i" }}. ¡Gracias por preferirnos!</div>
+            {% elif orden.fecha_estimada_entrega %}
+              <div class="alert alert-light border mb-0"><i class="bi bi-calendar-event"></i> Entrega estimada: <strong>{{ orden.fecha_estimada_entrega|date:"d-m-Y" }}</strong></div>
+            {% endif %}
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="card mb-3">
+        <div class="card-header"><i class="bi bi-car-front"></i> Su vehículo</div>
+        <div class="card-body">
+          <dl class="row mb-0">
+            <dt class="col-sm-4">Vehículo</dt><dd class="col-sm-8">{{ orden.vehiculo.marca }} {{ orden.vehiculo.modelo }} ({{ orden.vehiculo.anio }})</dd>
+            <dt class="col-sm-4">Patente</dt><dd class="col-sm-8">{{ orden.vehiculo.patente }}</dd>
+            <dt class="col-sm-4">Kilometraje al ingreso</dt><dd class="col-sm-8">{{ orden.kilometraje_ingreso|miles }} km</dd>
+            <dt class="col-sm-4">Problema informado</dt><dd class="col-sm-8">{{ orden.descripcion_problema|linebreaksbr }}</dd>
+            <dt class="col-sm-4">Diagnóstico</dt><dd class="col-sm-8 mb-0">{{ orden.diagnostico|default:"En revisión."|linebreaksbr }}</dd>
+          </dl>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><i class="bi bi-receipt"></i> Detalle de trabajos y repuestos</div>
+        <div class="table-responsive">
+          <table class="table mb-0">
+            <thead><tr><th>Detalle</th><th class="text-center">Cant.</th><th class="text-end">Subtotal</th></tr></thead>
+            <tbody>
+            {% for d in servicios %}
+              <tr><td>{{ d.servicio.nombre }}</td><td class="text-center">1</td><td class="text-end">{{ d.precio|clp }}</td></tr>
+            {% endfor %}
+            {% for d in repuestos %}
+              <tr><td>{{ d.repuesto.nombre }}</td><td class="text-center">{{ d.cantidad }}</td><td class="text-end">{{ d.subtotal|clp }}</td></tr>
+            {% endfor %}
+            {% if not servicios and not repuestos %}
+              <tr><td colspan="3" class="text-center text-muted py-3">Aún no se registran trabajos en esta orden.</td></tr>
+            {% endif %}
+            </tbody>
+            <tfoot><tr class="fw-bold"><td colspan="2" class="text-end">TOTAL</td><td class="text-end">{{ orden.total|clp }}</td></tr></tfoot>
+          </table>
+        </div>
+      </div>
+      <p class="text-muted small text-center mt-3">Información actualizada al {% now "d-m-Y H:i" %}. Esta página no requiere iniciar sesión.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
